@@ -1,0 +1,18 @@
+services:
+  audiarr:
+    build: .
+    container_name: audiarr
+    ports:
+      - "5055:5055"
+    volumes:
+      - ./config:/config
+    environment:
+      - TZ=Etc/UTC
+      # Optional: pre-fill the Lidarr connection (you can also set it in Settings → Lidarr).
+      # - LIDARR_URL=http://lidarr:8686
+      # - LIDARR_API_KEY=your-lidarr-api-key
+      # Set to true if you serve Audiarr over HTTPS (behind a reverse proxy).
+      # - SECURE_COOKIES=true
+    # Run as your own user so files in ./config belong to you (match the PUID/PGID of your other *arr apps).
+    # user: "1000:1000"
+    restart: unless-stopped

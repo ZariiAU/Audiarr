@@ -214,3 +214,20 @@ describe('helpers', () => {
     assert.deepEqual(ids('future'), []);
   });
 });
+
+describe('listenbrainz', () => {
+  test('an unreachable ListenBrainz fails fast on later calls', async () => {
+    const { config } = await import('./config.ts');
+    const { trendingReleaseGroups } = await import('./listenbrainz.ts');
+    const saved = config.listenbrainzUrl;
+    config.listenbrainzUrl = 'http://127.0.0.1:1'; // nothing listens here
+    try {
+      await assert.rejects(trendingReleaseGroups(5), /ListenBrainz: could not connect/);
+      const started = Date.now();
+      await assert.rejects(trendingReleaseGroups(5), /ListenBrainz/);
+      assert.ok(Date.now() - started < 50, 'second call should not hit the network');
+    } finally {
+      config.listenbrainzUrl = saved;
+    }
+  });
+});

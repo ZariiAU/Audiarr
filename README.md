@@ -65,6 +65,7 @@ Everything is set in the web UI. These environment variables are optional:
 | `LIDARR_URL`, `LIDARR_API_KEY` | | Pre-fill the Lidarr connection |
 | `SECURE_COOKIES` | `false` | Set to `true` when serving over HTTPS, so login cookies are marked Secure |
 | `TRUST_PROXY` | private ranges | Express "trust proxy" setting, for correct client IPs behind a reverse proxy |
+| `CONNECT_ATTEMPT_TIMEOUT_MS` | `2500` | How long each IPv4/IPv6 address gets to connect. Node's own default (250 ms) is too short for far-away servers, e.g. MusicBrainz from Australia |
 | `MUSICBRAINZ_URL` | `https://musicbrainz.org` | Point this at a MusicBrainz mirror if you run one |
 | `MUSICBRAINZ_USER_AGENT` | `Audiarr/0.1.0 (self-hosted)` | MusicBrainz asks API clients to identify themselves, ideally with contact details |
 

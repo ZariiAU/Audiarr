@@ -17,5 +17,7 @@ export const config = {
   userAgent: process.env.MUSICBRAINZ_USER_AGENT ?? 'Audiarr/0.1.0 (self-hosted)',
   /** Set to "true" when Audiarr runs behind an HTTPS reverse proxy so session cookies are marked Secure. */
   secureCookies: process.env.SECURE_COOKIES === 'true',
+  /** How long each IPv4/IPv6 address gets to connect before the next is tried (Node's default is 250 ms). */
+  connectAttemptTimeoutMs: Number(process.env.CONNECT_ATTEMPT_TIMEOUT_MS ?? 2500),
   trustProxy: process.env.TRUST_PROXY ?? 'loopback, linklocal, uniquelocal',
 };

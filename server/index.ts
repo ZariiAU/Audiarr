@@ -1,9 +1,15 @@
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { HttpError, loadSession, pruneSessions } from './auth.ts';
 import { config } from './config.ts';
 import { api } from './routes.ts';
+
+// Node gives each address only 250 ms to connect before trying the next one. From far away
+// (e.g. Australia to MusicBrainz in Germany) IPv4 needs longer than that, and with no IPv6 in
+// Docker every connection then fails with ETIMEDOUT. Allow a realistic round trip instead.
+net.setDefaultAutoSelectFamilyAttemptTimeout(config.connectAttemptTimeoutMs);
 
 const app = express();
 app.disable('x-powered-by');

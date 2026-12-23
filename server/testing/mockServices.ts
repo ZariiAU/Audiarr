@@ -71,6 +71,9 @@ function svg(seed: string, label: string, round = false) {
 
 export interface MockState {
   base: string;
+  /** Answer this many MusicBrainz requests with 503 "busy" before serving normally. */
+  mbBusy: number;
+  mbCalls: number;
   calls: { method: string; path: string; body?: any }[];
   artists: any[];
   albums: any[];
@@ -78,7 +81,7 @@ export interface MockState {
 }
 
 export async function startMock(): Promise<MockState> {
-  const state: MockState = { base: '', calls: [], artists: [], albums: [], close: async () => {} };
+  const state: MockState = { base: '', mbBusy: 0, mbCalls: 0, calls: [], artists: [], albums: [], close: async () => {} };
   let nextArtistId = 1;
   let nextAlbumId = 1;
 
@@ -163,6 +166,11 @@ export async function startMock(): Promise<MockState> {
 
     // ---- MusicBrainz ----
     if (p.startsWith('/ws/2/')) {
+      state.mbCalls++;
+      if (state.mbBusy > 0) {
+        state.mbBusy--;
+        return send(503, { error: 'The MusicBrainz web server is currently busy. Please try again later.' });
+      }
       if (p === '/ws/2/recording') {
         const q = (url.searchParams.get('query') ?? '').toLowerCase();
         const recordings: unknown[] = [];

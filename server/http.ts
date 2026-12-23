@@ -1,8 +1,13 @@
 import { HttpError } from './auth.ts';
 
 export class UpstreamError extends HttpError {
-  constructor(service: string, message: string, status = 502) {
-    super(status, `${service}: ${message}`);
+  /** HTTP status the upstream service answered with, if it answered at all. */
+  upstreamStatus?: number;
+  /** Seconds the service asked us to wait (Retry-After), if given. */
+  retryAfter?: number;
+  constructor(service: string, message: string, upstreamStatus?: number) {
+    super(502, `${service}: ${message}`);
+    this.upstreamStatus = upstreamStatus;
   }
 }
 
@@ -24,7 +29,10 @@ export async function fetchJson<T>(
   }
   const text = await res.text();
   if (!res.ok) {
-    throw new UpstreamError(service, `${res.status} ${res.statusText}${describeBody(text)}`);
+    const err = new UpstreamError(service, `${res.status} ${res.statusText}${describeBody(text)}`, res.status);
+    const retryAfter = Number(res.headers.get('retry-after'));
+    if (retryAfter > 0) err.retryAfter = retryAfter;
+    throw err;
   }
   if (!text) return undefined as T;
   try {

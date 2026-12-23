@@ -1,5 +1,5 @@
 import { config } from './config.ts';
-import { fetchJson, TtlCache } from './http.ts';
+import { fetchJson, TtlCache, UpstreamError } from './http.ts';
 
 const MB = `${config.musicbrainzUrl}/ws/2`;
 
@@ -65,10 +65,30 @@ function throttled<T>(fn: () => Promise<T>): Promise<T> {
 
 const cache = new TtlCache<unknown>(60 * 60 * 1000, 1000);
 
+/** Waits before retrying a "server is busy" (503) answer. Exported so tests can shorten it. */
+export const retryDelaysMs = [2000, 4000];
+
+/**
+ * MusicBrainz answers 503 both when a client goes over its rate limit and when its servers are
+ * simply overloaded. Either way the right move is to wait and try again rather than fail.
+ */
+async function withRetries<T>(fn: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await throttled(fn);
+    } catch (err) {
+      const e = err as UpstreamError;
+      if (e.upstreamStatus !== 503 || attempt >= retryDelaysMs.length) throw err;
+      const wait = Math.min(Math.max(retryDelaysMs[attempt], (e.retryAfter ?? 0) * 1000), 10_000);
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
 function mb<T>(path: string): Promise<T> {
   const url = `${MB}${path}${path.includes('?') ? '&' : '?'}fmt=json`;
   return cache.get(url, () =>
-    throttled(() =>
+    withRetries(() =>
       fetchJson<T>('MusicBrainz', url, { headers: { 'User-Agent': config.userAgent, Accept: 'application/json' } }),
     ),
   ) as Promise<T>;

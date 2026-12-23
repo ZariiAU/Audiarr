@@ -17,7 +17,8 @@ const { createUser } = await import('./auth.ts');
 const { requestAlbum, requestArtist, albumsToMonitor } = await import('./requests.ts');
 const { invalidateLibrary } = await import('./library.ts');
 const { search, artistDetail, albumDetail } = await import('./catalog.ts');
-const { bestReleaseGroupForRecording } = await import('./musicbrainz.ts');
+const { bestReleaseGroupForRecording, retryDelaysMs } = await import('./musicbrainz.ts');
+retryDelaysMs.splice(0, retryDelaysMs.length, 10, 10); // keep retry waits short in tests
 
 const VELVET = CATALOG[0];
 const MIRA = CATALOG[1];
@@ -229,5 +230,23 @@ describe('listenbrainz', () => {
     } finally {
       config.listenbrainzUrl = saved;
     }
+  });
+});
+
+describe('musicbrainz', () => {
+  test('retries when MusicBrainz says it is busy', async () => {
+    mock.mbBusy = 2;
+    const before = mock.mbCalls;
+    const res = await search('lantern', new Set(['songs']));
+    assert.equal(res.songs!.error, null);
+    assert.ok(res.songs!.items.some((s) => s.title === 'Lantern'));
+    assert.equal(mock.mbCalls - before, 3, 'two busy answers, then success');
+  });
+
+  test('gives up after repeated busy answers', async () => {
+    mock.mbBusy = 10;
+    const res = await search('departure', new Set(['songs']));
+    assert.match(res.songs!.error ?? '', /503/);
+    mock.mbBusy = 0;
   });
 });
